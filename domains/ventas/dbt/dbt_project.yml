@@ -1,0 +1,35 @@
+# =============================================================================
+# dbt Core — Dominio Ventas (producto de datos autónomo)
+# =============================================================================
+# Pilar Data Mesh: Transformación autónoma por dominio.
+# El equipo de Ventas posee, transforma y publica sus productos de datos
+# sobre el bucket domain-ventas sin depender de un equipo central de datos.
+# =============================================================================
+
+name: ventas_domain
+version: '1.0.0'
+config-version: 2
+
+profile: data_mesh_ventas
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  ventas_domain:
+    +materialized: table
+    +on_schema_change: append_new_columns
+
+    staging:
+      +schema: staging
+      +tags: ["ventas", "staging"]
+
+    marts:
+      +schema: marts
+      +tags: ["ventas", "marts", "data_product"]

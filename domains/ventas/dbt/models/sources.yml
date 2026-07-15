@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: ventas_raw
+    description: "Datos crudos del dominio Ventas en el lakehouse MinIO"
+    database: minio
+    schema: domain_ventas
+    tables:
+      - name: raw_pedidos
+        description: "Pedidos de venta ingestados en el bucket domain-ventas"
+        columns:
+          - name: pedido_id
+            description: "Identificador único del pedido"
+            tests: [unique, not_null]
+          - name: cliente_id
+            tests: [not_null]
+          - name: producto
+            tests: [not_null]
+          - name: cantidad
+            tests: [not_null]
+          - name: precio_unitario
+            tests: [not_null]
+          - name: fecha_pedido
+            tests: [not_null]

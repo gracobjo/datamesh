@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: stg_pedidos
+    description: "Pedidos estandarizados con importe calculado"
+    columns:
+      - name: pedido_id
+        tests: [unique, not_null]
+      - name: importe_total
+        tests: [not_null]
+
+  - name: fct_ventas_diarias
+    description: "Producto de datos: métricas de ventas agregadas por día"
+    columns:
+      - name: fecha_pedido
+        tests: [unique, not_null]
+      - name: ventas_totales
+        tests: [not_null]

@@ -1,0 +1,44 @@
+# =============================================================================
+# dbt Core — Proyecto analítico del Data Mesh
+# =============================================================================
+# Pilar Data Mesh: Transformación autónoma por dominio.
+# Cada equipo de dominio puede mantener sus propios modelos dbt dentro de
+# `domains/<dominio>/dbt/` siguiendo esta plantilla como referencia.
+# Este proyecto central demuestra la configuración base compartida.
+# =============================================================================
+
+name: 'data_mesh_mesh_project'
+version: '1.0.0'
+config-version: 2
+
+# Debe coincidir con el perfil definido en profiles.yml
+profile: 'data_mesh_local'
+
+# Rutas estándar del proyecto dbt
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Configuración de modelos por capa (convención medallion por dominio)
+models:
+  data_mesh_mesh_project:
+    +materialized: table
+    +on_schema_change: append_new_columns
+
+    # Capa staging: limpieza y estandarización de fuentes crudas del dominio
+    staging:
+      +schema: staging
+      +tags: ["staging"]
+
+    # Capa marts: productos de datos listos para consumo inter-dominio
+    marts:
+      +schema: marts
+      +tags: ["marts", "data_product"]

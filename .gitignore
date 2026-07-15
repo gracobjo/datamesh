@@ -1,0 +1,18 @@
+# Datos persistentes de contenedores
+data/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+domains/**/dbt/target/
+domains/**/dbt/dbt_packages/
+domains/**/dbt/logs/
+
+# Python
+.venv/
+__pycache__/
+
+# IDE
+.idea/
+.vscode/

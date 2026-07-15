@@ -1,0 +1,14 @@
+# Perfil dbt del dominio Ventas — catálogo minio, esquema base domain_ventas
+data_mesh_ventas:
+  target: dev
+  outputs:
+    dev:
+      type: trino
+      method: none
+      host: localhost
+      port: 8080
+      user: admin
+      database: minio
+      schema: domain_ventas
+      threads: 4
+      http_scheme: http

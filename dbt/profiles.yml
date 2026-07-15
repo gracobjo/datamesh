@@ -1,0 +1,40 @@
+# =============================================================================
+# dbt Core — Perfil de conexión a Trino
+# =============================================================================
+# Pilar Data Mesh: Self-Serve Data Platform.
+# Permite que los equipos de dominio ejecuten transformaciones SQL de forma
+# autónoma contra el motor federado Trino, publicando productos de datos
+# directamente en el catálogo MinIO del lakehouse distribuido.
+#
+# Uso local:
+#   export DBT_PROFILES_DIR=./dbt   (Linux/macOS)
+#   $env:DBT_PROFILES_DIR=".\dbt"  (PowerShell)
+#   cd dbt && dbt debug
+# =============================================================================
+
+data_mesh_local:
+  target: dev
+  outputs:
+    dev:
+      type: trino
+      method: none
+      host: localhost
+      port: 8080
+      user: admin
+      # En dbt-trino, 'database' corresponde al catálogo de Trino (MinIO/S3)
+      database: minio
+      schema: default
+      threads: 4
+      http_scheme: http
+
+    # Target alternativo para CI/CD o pruebas de integración
+    ci:
+      type: trino
+      method: none
+      host: localhost
+      port: 8080
+      user: admin
+      database: minio
+      schema: ci
+      threads: 2
+      http_scheme: http

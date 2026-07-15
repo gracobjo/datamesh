@@ -1,0 +1,141 @@
+# =============================================================================
+# Data Mesh - Entorno Local de Pruebas
+# =============================================================================
+# Orquestación de la plataforma analítica descentralizada.
+# Pilar Data Mesh: Infraestructura compartida como servicio (Self-Serve Platform)
+# que habilita a los equipos de dominio a publicar y consumir productos de datos
+# de forma autónoma sobre un Data Lakehouse distribuido.
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # MinIO — Almacenamiento de objetos S3-compatible
+  # Pilar: Data as a Product — cada dominio persiste sus datasets en buckets
+  # dedicados dentro del lakehouse distribuido (simula nodos de almacenamiento).
+  # ---------------------------------------------------------------------------
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    hostname: minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"   # API S3
+      - "9001:9001"   # Consola web
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - ./data/minio:/data
+    networks:
+      - datamesh-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # MinIO Init — Creación automática de buckets de dominio
+  # Pilar: Federated Computational Governance — buckets pre-provisionados
+  # como convención de nomenclatura acordada entre dominios.
+  # ---------------------------------------------------------------------------
+  minio-init:
+    image: minio/mc:latest
+    container_name: minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+        mc alias set local http://minio:9000 minioadmin minioadmin &&
+        mc mb --ignore-existing local/warehouse &&
+        mc mb --ignore-existing local/domain-ventas &&
+        mc mb --ignore-existing local/domain-clientes &&
+        echo 'Buckets de dominio creados correctamente.'
+      "
+    networks:
+      - datamesh-net
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL — Backend del Hive Metastore
+  # Pilar: Gobierno de metadatos centralizado que cataloga los productos de
+  # datos de cada dominio sin centralizar el almacenamiento físico.
+  # ---------------------------------------------------------------------------
+  metastore-db:
+    image: postgres:15-alpine
+    container_name: metastore-db
+    hostname: metastore-db
+    environment:
+      POSTGRES_DB: metastore_db
+      POSTGRES_USER: hive
+      POSTGRES_PASSWORD: hivepassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    networks:
+      - datamesh-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hive -d metastore_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # Hive Metastore — Mapeo de archivos MinIO como tablas estructuradas
+  # Pilar: Interoperabilidad entre dominios — expone esquemas y particiones
+  # de cada producto de datos para consumo federado vía Trino.
+  # Imagen comunitaria para demos locales (bitsondatadev en Docker Hub).
+  # Si bitsondatathings/hive-metastore no resuelve en tu registry, ejecuta:
+  #   docker pull bitsondatadev/hive-metastore:latest
+  #   docker tag bitsondatadev/hive-metastore:latest bitsondatathings/hive-metastore:latest
+  # ---------------------------------------------------------------------------
+  hive-metastore:
+    image: bitsondatathings/hive-metastore:latest
+    container_name: hive-metastore
+    hostname: hive-metastore
+    ports:
+      - "9083:9083"
+    environment:
+      METASTORE_DB_HOSTNAME: metastore-db
+      METASTORE_TYPE: postgres
+      METASTORE_DB_PORT: 5432
+    volumes:
+      - ./hive-config/metastore-site.xml:/opt/apache-hive-metastore-3.0.0-bin/conf/metastore-site.xml:ro
+    depends_on:
+      metastore-db:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    networks:
+      - datamesh-net
+
+  # ---------------------------------------------------------------------------
+  # Trino — Motor SQL federado de consulta
+  # Pilar: Interfaz de consumo unificada — permite consultar productos de datos
+  # de múltiples dominios en una sola sesión SQL sin mover los datos.
+  # ---------------------------------------------------------------------------
+  trino:
+    image: trinodb/trino:latest
+    container_name: trino
+    hostname: trino
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./trino-config/catalog:/etc/trino/catalog:ro
+      - ./trino-config/config.properties:/etc/trino/config.properties:ro
+      - ./trino-config/node.properties:/etc/trino/node.properties:ro
+      - ./trino-config/jvm.config:/etc/trino/jvm.config:ro
+    depends_on:
+      - hive-metastore
+      - minio
+    networks:
+      - datamesh-net
+
+networks:
+  datamesh-net:
+    driver: bridge
+    name: datamesh-net
