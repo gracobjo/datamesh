@@ -15,9 +15,10 @@ Plataforma analítica open source para simular un **Data Mesh** en local usando 
 
 ### Requisitos
 
-- Docker Desktop 4.x+ con Docker Compose v2
+- Docker Desktop 4.x+ con Docker Compose v2 (**daemon en ejecución**)
 - Python 3.10+ (para dbt)
 - 8 GB RAM recomendados
+- Puertos libres: 8080, 9000, 9001, 5432, 9083
 
 ### 1. Clonar e iniciar
 
@@ -31,6 +32,8 @@ docker tag bitsondatadev/hive-metastore:latest bitsondatathings/hive-metastore:l
 
 docker compose up -d
 ```
+
+> **Trino 482+:** el catálogo MinIO usa el filesystem S3 nativo (`fs.s3.enabled` / `s3.*`). Las propiedades legacy `hive.s3.*` ya no son válidas. Ver [Manual de Desarrollador](docs/MANUAL_DESARROLLADOR.md#41-catálogo-minio-trino-configcatalogminioproperties).
 
 ### 2. Bootstrap de datos de prueba
 

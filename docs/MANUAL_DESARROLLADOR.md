@@ -165,16 +165,18 @@ Todos los bind mounts usan **rutas relativas** para compatibilidad Windows/Linux
 
 ### 4.1 Catálogo `minio` (`trino-config/catalog/minio.properties`)
 
+A partir de **Trino 482**, el soporte legacy `hive.s3.*` y `fs.hadoop.enabled` fue eliminado. El catálogo usa el **filesystem S3 nativo**:
+
 ```properties
 connector.name=hive
 hive.metastore.uri=thrift://hive-metastore:9083
-hive.s3.aws-access-key=minioadmin
-hive.s3.aws-secret-key=minioadmin
-hive.s3.endpoint=http://minio:9000
-hive.s3.path-style-access=true
-hive.s3.ssl.enabled=false
+fs.s3.enabled=true
+s3.aws-access-key=minioadmin
+s3.aws-secret-key=minioadmin
+s3.endpoint=http://minio:9000
+s3.region=us-east-1
+s3.path-style-access=true
 hive.non-managed-table-writes-enabled=true
-hive.allow-drop-table=true
 hive.storage-format=PARQUET
 ```
 
@@ -183,8 +185,20 @@ hive.storage-format=PARQUET
 - `hive.metastore.uri` usa el hostname Docker interno (`hive-metastore`), no `localhost`
 - dbt y clientes externos conectan a Trino en `localhost:8080`; Trino resuelve MinIO internamente
 - `hive.non-managed-table-writes-enabled=true` es necesario para que dbt cree tablas en ubicaciones S3 externas
+- `s3.path-style-access=true` y `s3.region` son obligatorios con MinIO
+- Propiedades obsoletas que **no** deben usarse: `hive.s3.*`, `hive.s3select-pushdown.enabled`, `hive.allow-drop-table`, `hive.allow-rename-table`
 
-### 4.2 Añadir un nuevo conector
+### 4.2 `node.properties`
+
+```properties
+node.environment=datamesh_local
+node.data-dir=/data/trino
+node.id=trino-coordinator-1
+```
+
+`node.environment` solo admite `[a-z0-9][_a-z0-9]*` (sin guiones). Un valor como `datamesh-local` impide el arranque de Trino.
+
+### 4.3 Añadir un nuevo conector
 
 Crea un archivo en `trino-config/catalog/<nombre>.properties` y reinicia Trino:
 

@@ -263,7 +263,11 @@ docker compose logs -f hive-metastore
 | Síntoma | Causa probable | Solución |
 |---------|------------------|----------|
 | `trino` no arranca | Metastore no listo | `docker compose logs hive-metastore` — espera y reinicia |
+| `trino` sale con error de `node.environment` | Valor con guiones (p. ej. `datamesh-local`) | Usa solo `[a-z0-9_]` en `trino-config/node.properties` |
+| `trino` falla con `hive.s3.* was not used` | Config legacy incompatible con Trino 482+ | Usa `fs.s3.enabled` y propiedades `s3.*` (ver Manual de Desarrollador §4.1) |
 | Error al pull de `bitsondatathings/hive-metastore` | Imagen no existe en Docker Hub | Ejecuta el `docker tag` de la sección 3.2 |
+| `Bind for 0.0.0.0:9000/8080 failed` | Otro contenedor usa el puerto | `docker stop namenode` (u otro) o cambia el puerto en `docker-compose.yml` |
+| Docker API / `dockerDesktopLinuxEngine` | Docker Desktop apagado | Abre Docker Desktop y espera a que el daemon esté listo |
 | Bootstrap timeout | Trino aún iniciando | Espera 2 min; verifica http://localhost:8080/v1/info |
 | Tabla no encontrada | Bootstrap no ejecutado | Ejecuta `.\scripts\bootstrap.ps1` |
 | Puerto 8080 en uso | Conflicto con otra app | Cambia el puerto en `docker-compose.yml` |
